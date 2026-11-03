@@ -486,6 +486,25 @@ public partial class AtlassianClient
         await PutIssueFieldsAsync(key, json, "Set summary");
     }
 
+    // Priority names are instance-specific ("High", or "High - A" in a customised scheme); Jira answers
+    // 400 with its reason for a name it does not know, which PutIssueFieldsAsync surfaces.
+    public async Task SetPriorityAsync(string key, string priorityName)
+    {
+        var payload = new { fields = new { priority = new { name = priorityName } } };
+        var json = JsonSerializer.Serialize(payload);
+        await PutIssueFieldsAsync(key, json, "Set priority");
+    }
+
+    public async Task<List<string>> GetPriorityNamesAsync()
+    {
+        var resp = await _jiraHttp.GetAsync("/rest/api/3/priority");
+        await ThrowIfFailed(resp, "list priorities");
+        using var doc = JsonDocument.Parse(await resp.Content.ReadAsStringAsync());
+        return doc.RootElement.EnumerateArray()
+            .Select(p => p.TryGetProperty("name", out var n) ? n.GetString() ?? "" : "")
+            .Where(n => n.Length > 0).ToList();
+    }
+
     // Jira allows an issue-type change through edit only between types that share a workflow and
     // field configuration (Story <-> Task in most projects). Anything else is a web-UI "Move", and
     // the PUT answers 400 with Jira's reason, which PutIssueFieldsAsync surfaces.

@@ -129,6 +129,8 @@ atl-cli jira comment-edit PROJ-101 85942 --md-file note.md   # replace the body 
 # comment-edit takes the same bodies as comment ("text", --body-file, --md-file, --adf-file)
 # and keeps the comment's id and created date. To change part of one, pull its ADF with
 # jira comments | jq '.comments[] | select(.id=="85942").body', edit, and push it back.
+atl-cli jira priority PROJ-101 High              # set priority (prefix of the instance's name is fine)
+atl-cli jira priority --list                     # the instance's priority names
 atl-cli jira delete PROJ-101                     # dry run: summary, status, assignee
 atl-cli jira delete PROJ-101 --yes               # actually delete the issue (no trash)
 atl-cli jira comment-delete PROJ-101 85942       # dry run: who wrote it, when, how it opens

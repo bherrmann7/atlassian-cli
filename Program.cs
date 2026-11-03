@@ -521,6 +521,37 @@ async Task<int> HandleJira(string[] args)
             return 0;
         }
 
+        case "priority" when rest.Length >= 1:
+        {
+            var names = await client.GetPriorityNamesAsync();
+            if (rest[0] == "--list") { foreach (var n in names) Console.WriteLine(n); return 0; }
+            if (rest.Length < 2)
+            {
+                Console.Error.WriteLine("Usage: atl-cli jira priority KEY NAME  |  atl-cli jira priority --list");
+                return 1;
+            }
+
+            var key = rest[0];
+            var wanted = string.Join(' ', rest.Skip(1));
+            // Accept an unambiguous prefix ("High" for "High - A"), so the caller need not know the
+            // instance's exact spelling; an exact match always wins.
+            var match = names.FirstOrDefault(n => n.Equals(wanted, StringComparison.OrdinalIgnoreCase));
+            if (match is null)
+            {
+                var prefixed = names.Where(n => n.StartsWith(wanted, StringComparison.OrdinalIgnoreCase)).ToList();
+                if (prefixed.Count != 1)
+                {
+                    Console.Error.WriteLine($"No single priority matches \"{wanted}\". Known: {string.Join(", ", names)}");
+                    return 1;
+                }
+                match = prefixed[0];
+            }
+
+            await client.SetPriorityAsync(key, match);
+            Console.WriteLine($"{key} priority -> {match}");
+            return 0;
+        }
+
         case "summary" when rest.Length >= 2:
         {
             var key = rest[0];
@@ -1476,6 +1507,8 @@ int PrintUsage()
       atl-cli jira comments PROJ-101                 List an issue's comments (JSON, incl. ids)
       atl-cli jira comment-edit PROJ-101 ID "text" | --body-file FILE | --md-file FILE | --adf-file FILE
                                                      Replace a comment's body in place (keeps its id and date)
+      atl-cli jira priority PROJ-101 High            Set the priority (exact name or unambiguous prefix;
+                                                     --list shows the instance's names)
       atl-cli jira delete PROJ-101 [--yes]           Delete an issue. Without --yes, prints what would
                                                      go and changes nothing. Irreversible.
       atl-cli jira comment-delete PROJ-101 ID [--yes]
