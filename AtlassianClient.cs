@@ -669,9 +669,13 @@ public partial class AtlassianClient
                     sp.GetProperty("id").GetInt32(),
                     sp.GetProperty("name").GetString() ?? "",
                     sp.GetProperty("state").GetString() ?? "",
-                    boardId, boardName));
+                    boardId, boardName,
+                    Str(sp, "startDate"), Str(sp, "endDate"), Str(sp, "goal")));
         }
         return sprints;
+
+        static string? Str(JsonElement e, string name) =>
+            e.TryGetProperty(name, out var v) && v.ValueKind == JsonValueKind.String ? v.GetString() : null;
     }
 
     public async Task AddIssueToSprintAsync(int sprintId, string issueKey)
@@ -2210,7 +2214,8 @@ public partial class AtlassianClient
 
 public record IssueStatusInfo(string Status, string? StatusDate);
 public record IssueSearchHit(string Key, string? Summary, string? Status, string? IssueType, string? Assignee);
-public record SprintInfo(int Id, string Name, string State, int BoardId, string BoardName);
+// Start/End are Jira's ISO timestamps; a future sprint not yet scheduled has neither.
+public record SprintInfo(int Id, string Name, string State, int BoardId, string BoardName, string? StartDate = null, string? EndDate = null, string? Goal = null);
 public record PipelineStatus(string Status, int BuildNumber);
 public record StatusChange(string At, string By, string From, string To);
 public record IssueLinkInfo(string Id, string Type, string Relation, string OtherKey);

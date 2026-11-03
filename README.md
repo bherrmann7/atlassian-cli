@@ -161,7 +161,7 @@ atl-cli jira search "assignee = currentUser() ORDER BY created DESC" --limit 5
 # A malformed query returns Jira's parser error rather than an empty result.
 
 # Jira — sprint assignment
-atl-cli jira sprint --list PROJ                 # active/future sprints, with their board
+atl-cli jira sprint --list PROJ                 # active/future sprints, with their board, dates and goal
 atl-cli jira sprint PROJ-101 --current          # move into the active sprint
 atl-cli jira sprint PROJ-101 --id 9159          # move into a specific sprint
 # Adding an issue to a sprint needs the Schedule Issues permission on the project;

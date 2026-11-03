@@ -1441,7 +1441,7 @@ int PrintUsage()
                                                      Search issues by JQL (JSON results)
       atl-cli jira sprint PROJ-101 --current         Move an issue into the active sprint
       atl-cli jira sprint PROJ-101 --id 123          Move an issue into a specific sprint
-      atl-cli jira sprint --list PROJ                List active/future sprints (JSON)
+      atl-cli jira sprint --list PROJ                List active/future sprints with start/end dates and goal (JSON)
       atl-cli jira transition PROJ-101 "In Progress" Transition ticket status
       atl-cli jira create --project KEY --type Task --summary "..." [--assignee @me]
                                                      Create an issue (prints JSON incl. key)
