@@ -645,6 +645,19 @@ async Task<int> HandleJira(string[] args)
             return 0;
         }
 
+        // Every field change (sprint, assignee, labels, fix version...), not only status.
+        // --field narrows to one field, matched case-insensitively against Jira's field name.
+        case "history" when rest.Length >= 2 && rest[1] == "--all":
+        {
+            var fieldIdx = Array.IndexOf(rest, "--field");
+            var field = fieldIdx >= 0 && fieldIdx + 1 < rest.Length ? rest[fieldIdx + 1] : null;
+            var history = (await client.GetFieldHistoryAsync(rest[0]))
+                .Where(c => field is null || string.Equals(c.Field, field, StringComparison.OrdinalIgnoreCase))
+                .ToList();
+            Console.WriteLine(JsonSerializer.Serialize(history, new JsonSerializerOptions { WriteIndented = true }));
+            return 0;
+        }
+
         case "links" when rest.Length == 1:
         {
             var links = await client.GetIssueLinksAsync(rest[0]);
@@ -1530,6 +1543,8 @@ int PrintUsage()
       atl-cli jira label PROJ-101 [PROJ-102 ...] --add LABEL [--remove LABEL]
                                                      Add/remove labels, leaving the issue's other labels alone
       atl-cli jira history PROJ-101                Every status change, oldest first (JSON: At, By, From, To)
+      atl-cli jira history PROJ-101 --all [--field Sprint]
+                                                   Every field change, oldest first (JSON: At, By, Field, From, To)
       atl-cli jira links PROJ-101                  An issue's links with their ids (JSON)
       atl-cli jira unlink LINK_ID                  Remove one link, by id from `jira links`
       atl-cli jira link PROJ-101 PROJ-102 [--type Relates]

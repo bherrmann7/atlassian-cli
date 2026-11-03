@@ -117,11 +117,19 @@ public partial class AtlassianClient
 
     // An issue's links, each with the link id unlink needs, its type, which side this issue is on,
     // and the other issue. The same pair can be linked twice (once from each side); this shows both.
-    // Every status change an issue has been through, oldest first. The changelog endpoint
-    // pages at 100 entries and reports isLast, so it is followed to the end.
-    public async Task<List<StatusChange>> GetStatusHistoryAsync(string key)
+    // Every status change an issue has been through, oldest first.
+    public async Task<List<StatusChange>> GetStatusHistoryAsync(string key) =>
+        (await GetFieldHistoryAsync(key))
+            .Where(c => c.Field == "status")
+            .Select(c => new StatusChange(c.At, c.By, c.From, c.To))
+            .ToList();
+
+    // Every field change an issue has been through (status, assignee, sprint, labels, fix version,
+    // description...), oldest first. The changelog endpoint pages at 100 entries and reports
+    // isLast, so it is followed to the end.
+    public async Task<List<FieldChange>> GetFieldHistoryAsync(string key)
     {
-        var changes = new List<StatusChange>();
+        var changes = new List<FieldChange>();
         for (int startAt = 0; ;)
         {
             var resp = await _jiraHttp.GetAsync($"/rest/api/3/issue/{Uri.EscapeDataString(key)}/changelog?startAt={startAt}&maxResults=100");
@@ -137,10 +145,10 @@ public partial class AtlassianClient
                 if (!entry.TryGetProperty("items", out var items)) continue;
                 foreach (var item in items.EnumerateArray())
                 {
-                    if (Text(item, "field") != "status") continue;
                     var by = entry.TryGetProperty("author", out var author) && author.ValueKind == JsonValueKind.Object
                         ? Text(author, "displayName") : "";
-                    changes.Add(new StatusChange(Text(entry, "created"), by, Text(item, "fromString"), Text(item, "toString")));
+                    changes.Add(new FieldChange(Text(entry, "created"), by, Text(item, "field"),
+                        Text(item, "fromString"), Text(item, "toString")));
                 }
             }
             startAt += values.GetArrayLength();
@@ -2245,6 +2253,7 @@ public record IssueSearchHit(string Key, string? Summary, string? Status, string
 public record SprintInfo(int Id, string Name, string State, int BoardId, string BoardName, string? StartDate = null, string? EndDate = null, string? Goal = null);
 public record PipelineStatus(string Status, int BuildNumber);
 public record StatusChange(string At, string By, string From, string To);
+public record FieldChange(string At, string By, string Field, string From, string To);
 public record IssueLinkInfo(string Id, string Type, string Relation, string OtherKey);
 public record IssueAttachment(string Id, string Filename, string MediaType, long Size, string Author, string Created);
 public record DeploymentVariable(string Key, string? Value, bool Secured);
