@@ -188,6 +188,14 @@ public partial class AtlassianClient
         }
     }
 
+    // Subtasks are left alone: Jira refuses to delete an issue that has them unless deleteSubtasks=true,
+    // and deleting them silently is a bigger act than the caller asked for.
+    public async Task DeleteIssueAsync(string key)
+    {
+        var resp = await _jiraHttp.DeleteAsync($"/rest/api/3/issue/{Uri.EscapeDataString(key)}");
+        await ThrowIfFailed(resp, $"delete {key}");
+    }
+
     public async Task<JsonElement> CreateCommentAsync(string key, string text)
     {
         // Wrap plain text in a minimal ADF document: one paragraph per line so newlines

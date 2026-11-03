@@ -262,6 +262,30 @@ async Task<int> HandleJira(string[] args)
             return 0;
         }
 
+        case "delete" when rest.Length >= 1:
+        {
+            var key = rest[0];
+            var confirmed = rest.Skip(1).Any(a => a == "--yes");
+
+            // Deleting an issue cannot be undone and Jira keeps no trash, so a bare invocation reports
+            // what would go and changes nothing. Closing it (a transition) is the reversible alternative.
+            if (!confirmed)
+            {
+                var issue = await client.GetIssueAsync(key);
+                var f = issue["fields"];
+                Console.WriteLine($"Would delete {key}");
+                Console.WriteLine($"  summary:  {f?["summary"]?.GetValue<string>()}");
+                Console.WriteLine($"  status:   {f?["status"]?["name"]?.GetValue<string>()}");
+                Console.WriteLine($"  assignee: {f?["assignee"]?["displayName"]?.GetValue<string>() ?? "unassigned"}");
+                Console.WriteLine($"Nothing changed. Re-run with --yes to delete it.");
+                return 1;
+            }
+
+            await client.DeleteIssueAsync(key);
+            Console.WriteLine($"{key} deleted");
+            return 0;
+        }
+
         case "comment-delete" when rest.Length >= 2:
         {
             var key = rest[0];
@@ -1452,6 +1476,8 @@ int PrintUsage()
       atl-cli jira comments PROJ-101                 List an issue's comments (JSON, incl. ids)
       atl-cli jira comment-edit PROJ-101 ID "text" | --body-file FILE | --md-file FILE | --adf-file FILE
                                                      Replace a comment's body in place (keeps its id and date)
+      atl-cli jira delete PROJ-101 [--yes]           Delete an issue. Without --yes, prints what would
+                                                     go and changes nothing. Irreversible.
       atl-cli jira comment-delete PROJ-101 ID [--yes]
                                                      Delete one comment. Without --yes, prints what
                                                      would go and changes nothing. Irreversible.
@@ -1574,6 +1600,19 @@ static Dictionary<string, string> HelpTopics() => new(StringComparer.OrdinalIgno
 
     Jira permissions separate editing your OWN comments from editing anyone's. A 403 usually
     means the token holds only the former and the comment belongs to someone else.
+    """,
+
+    ["jira delete"] = """
+    atl-cli jira delete KEY [--yes]   Delete an issue.
+
+      KEY                       Dry run. Prints the summary, status and assignee, exits non-zero,
+                                deletes nothing.
+      KEY --yes                 Actually delete it.
+
+    Irreversible -- Jira keeps no trash, so a deleted issue is gone for everyone, with its comments,
+    attachments and links. Transitioning it to a closed status is the reversible alternative.
+    An issue with subtasks is refused; delete or move the subtasks first.
+    A 403 means the token's user lacks the project's Delete Issues permission.
     """,
 
     ["jira comment-delete"] = """

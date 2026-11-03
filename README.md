@@ -129,6 +129,8 @@ atl-cli jira comment-edit PROJ-101 85942 --md-file note.md   # replace the body 
 # comment-edit takes the same bodies as comment ("text", --body-file, --md-file, --adf-file)
 # and keeps the comment's id and created date. To change part of one, pull its ADF with
 # jira comments | jq '.comments[] | select(.id=="85942").body', edit, and push it back.
+atl-cli jira delete PROJ-101                     # dry run: summary, status, assignee
+atl-cli jira delete PROJ-101 --yes               # actually delete the issue (no trash)
 atl-cli jira comment-delete PROJ-101 85942       # dry run: who wrote it, when, how it opens
 atl-cli jira comment-delete PROJ-101 85942 --yes # actually delete it
 # There is no trash: a deleted comment is gone for everyone. The bare form
