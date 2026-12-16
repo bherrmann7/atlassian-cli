@@ -1472,6 +1472,8 @@ public partial class AtlassianClient
                   : builds.All(b => b.State == "SUCCESSFUL") ? "SUCCESSFUL"
                   : "INPROGRESS";
 
+        var mergeQueue = await GetMergeQueueRunAsync(prId);
+
         return new PullRequestDetail(
             prId,
             Str(pr, "state") ?? "",
@@ -1487,7 +1489,44 @@ public partial class AtlassianClient
             Str(pr, "updated_on"),
             approvals,
             build,
-            builds);
+            builds,
+            mergeQueue);
+    }
+
+    // The newest develop merge-queue run for a PR, or null when it was never queued (within the last
+    // `scanLimit` pipelines). Bitbucket has no merge-queue field on the PR; a queued PR shows up as a
+    // pipeline on the ref `bitbucket-merge-queue-<id>` (selector `mergequeue-<branch>`), and the PR
+    // merges when that run passes. Status: PENDING / IN_PROGRESS while queued, else the run's result
+    // (SUCCESSFUL, FAILED, STOPPED, ERROR). A failed run drops the PR out of the queue.
+    public async Task<MergeQueueRun?> GetMergeQueueRunAsync(int prId, int scanLimit = 200)
+    {
+        var repoPath = $"/2.0/repositories/{_config.BitbucketWorkspace}/{_config.BitbucketRepo}";
+        var refName = $"bitbucket-merge-queue-{prId}";
+        string? url = $"{repoPath}/pipelines/?sort=-created_on&pagelen=100";
+        int scanned = 0;
+        while (url is not null && scanned < scanLimit)
+        {
+            var resp = await _bbHttp.GetAsync(url);
+            resp.EnsureSuccessStatusCode();
+            using var doc = await JsonDocument.ParseAsync(await resp.Content.ReadAsStreamAsync());
+            var root = doc.RootElement;
+            foreach (var p in root.GetProperty("values").EnumerateArray())
+            {
+                scanned++;
+                var target = p.GetProperty("target");
+                if (!target.TryGetProperty("ref_name", out var rf) || rf.GetString() != refName) continue;
+                var state = p.GetProperty("state");
+                var stateName = state.GetProperty("name").GetString() ?? "";
+                var result = state.TryGetProperty("result", out var r) && r.TryGetProperty("name", out var rn) ? rn.GetString() : null;
+                return new MergeQueueRun(
+                    p.GetProperty("build_number").GetInt32(),
+                    stateName == "COMPLETED" && result is not null ? result : stateName,
+                    p.TryGetProperty("created_on", out var c) ? c.GetString() : null,
+                    p.TryGetProperty("creator", out var cr) && cr.TryGetProperty("display_name", out var dn) ? dn.GetString() : null);
+            }
+            url = root.TryGetProperty("next", out var next) && next.ValueKind == JsonValueKind.String ? next.GetString() : null;
+        }
+        return null;
     }
 
     // A PR's comments — general and inline arrive in one feed. An inline comment carries an `inline`
@@ -2277,7 +2316,9 @@ public record PullRequestDetail(
     int Id, string State, bool Draft, string Title, string Url,
     string Author, string? AuthorNickname, string? AuthorAccountId,
     string SourceBranch, string DestinationBranch, string HeadCommit, string? UpdatedOn,
-    List<string> ApprovedBy, string Build, List<CommitBuildStatus> BuildStatuses);
+    List<string> ApprovedBy, string Build, List<CommitBuildStatus> BuildStatuses,
+    MergeQueueRun? MergeQueue);
+public record MergeQueueRun(int BuildNumber, string Status, string? CreatedOn, string? QueuedBy);
 public record PullRequestComment(int Id, string Author, string? CreatedOn, string? UpdatedOn, string? InlinePath, int? InlineLine, int? ParentId, string Text);
 public record ConfluencePageMeta(string Id, string Title, string SpaceId, string Status, int VersionNumber, string? ParentId);
 public record ConfluencePageCreated(string Id, string Title, string Status, string? WebUi, int? Version = null);

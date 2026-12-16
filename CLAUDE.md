@@ -38,5 +38,6 @@ Single-project CLI (`net10.0`), three files:
 - The steps endpoint pages (default 10, max 100). Deploy pipelines run to 45+ steps, so step scans must follow `next` — see `GetPipelineStepsAsync`.
 - The step-log endpoint serves plain text and answers `Accept: application/json` with 406, then 307s to a storage host. It needs its own `Accept: */*` rather than the Bitbucket client's JSON default.
 - `pipeline-steps` estimates the ETA from recent successful runs of the *same selector* (`pull-requests`, `branches`, `custom:<pattern>`); a PR build and a custom deploy differ by an order of magnitude, so mixing them makes the estimate useless. A PR build names its branch in `target.source`, a branch or custom build in `target.ref_name`.
+- A PR in the merge queue has no field on the PR itself. Bitbucket runs it as a pipeline on ref `bitbucket-merge-queue-<PR id>` (selector `mergequeue-<dest>`) and merges when that run passes; `pr-get`'s `MergeQueue` is the newest such run in the last 200 pipelines.
 - The `pipeline-log` command parses raw build logs for `error CS` / `error TS` patterns to extract compiler errors.
 - Confluence `wiki page` converts storage-format HTML to markdown-like text by default; `--raw` returns the original HTML.

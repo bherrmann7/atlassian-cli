@@ -1573,7 +1573,9 @@ int PrintUsage()
       atl-cli bb pr PROJ-101 [--state OPEN|MERGED|...] PRs for a source branch (JSON)
       atl-cli bb prs [--state OPEN|MERGED|...] [--limit N]  Every PR in the repo (default OPEN, 50), newest update first (JSON)
       atl-cli bb pr-get PR_ID                         One PR as JSON: author, state, draft, head commit, approvals,
-                                                     and Build (PENDING|INPROGRESS|SUCCESSFUL|FAILED) for that commit
+                                                     and Build (PENDING|INPROGRESS|SUCCESSFUL|FAILED) for that commit;
+                                                     MergeQueue: newest develop merge-queue run (build, Status
+                                                     PENDING|IN_PROGRESS|SUCCESSFUL|FAILED|STOPPED, QueuedBy), null if never queued
       atl-cli bb pr-body PR_ID                        Print a PR's current description (for get-then-edit round-tripping)
       atl-cli bb upload FILE [FILE ...]               Upload to repo Downloads; prints the URL and markdown (for PR images)
       atl-cli bb pr-create --source BRANCH --title "..." [--dest develop] [--description... | --description-file FILE] [--draft]
